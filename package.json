@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "seed-images": "node scripts/seed-images.js",
-    "build-presets": "node scripts/build-presets.js"
+    "build-presets": "node scripts/build-presets.js",
+    "sync-adlex": "node scripts/sync-adlex.js"
   },
   "dependencies": {
     "archiver": "^8.0.0",

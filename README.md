@@ -34,6 +34,7 @@ Open **http://localhost:3000/admin/**. Press **Ctrl+C** to stop.
 |---|---|
 | Keyword image search | `cp .env.example .env`, then set `UNSPLASH_ACCESS_KEY` ([get a free key](https://unsplash.com/developers)). Without it, online images are random Picsum photos. |
 | Pre-fill the image bank | `npm run seed-images` downloads 10 images for each preset, so creating sites is faster. |
+| AdLex tracking | Set `ADLEX_URL` in `.env` to your [AdLex](https://github.com/allimist/adlex) address (the default for all sites), or enter it per site. See [AdLex tracking](#adlex-tracking). |
 | Different port | `PORT=4000 npm start` |
 | Edit the presets | Change `scripts/build-presets.js`, then run `npm run build-presets`. |
 
@@ -89,6 +90,22 @@ Restaurant, coffee shop, fitness gym, dental clinic, law firm, real estate, phot
 | Sections | cards, alternating, stacked |
 | Corners | sharp, soft, round |
 | Footer | simple, columns |
+
+## AdLex tracking
+
+Sites can report visits and brand clicks to an AdLex tracker. AdLex itself needs no changes: the generator adds AdLex's own copy-paste website scripts to every page.
+
+1. **In AdLex:** create a traffic source with the *Website* preset (set a postback token), and add the site's domain under **Sites**. AdLex only answers registered domains.
+2. **In the editor:** open **Tracking (AdLex)** in the sidebar, tick **Enable AdLex tracking** and enter the AdLex address (leave it empty to use `ADLEX_URL` from `.env`). **Test connection** checks AdLex's `/health`. Click **Save tracking**: all pages are rebuilt.
+3. **Offer links:** put them in button links with tokens, e.g. `https://network.example/go?sub1={se}&sub2={clickIdType}&sub3={clickId}&brand=acme`. `{se}` becomes AdLex's click id; a click on a link with `brand=` is sent as a `brandclick` conversion. Set the network's postback to `https://<adlex>/postback?clickid={sub1}&payout=…&token=…`.
+
+| Option | Script | What it does |
+|---|---|---|
+| (always, when enabled) | Session, in `<head>` | Keeps landing params in cookies and gets the `se` click id from `?se=` or AdLex's `/se/` |
+| Fill link tokens | Link tokens | Replaces `{se}`, `{clickId}`, `{t1}`… in link URLs |
+| Report brand clicks | Brand clicks | Sends a `brandclick` conversion for links with `brand=` |
+
+The scripts are unmodified copies of AdLex's `src/integration/*.html`, kept in `integrations/adlex/`. After updating AdLex, run `npm run sync-adlex` (reads `../adlex`, or set `ADLEX_DIR`) and restart. Theme-gallery previews never load the scripts; the editor preview does, but AdLex ignores it because `localhost` is not a registered site.
 
 ## Generated site structure
 

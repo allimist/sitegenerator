@@ -6,6 +6,7 @@ const multer = require('multer');
 const sites = require('./lib/sites');
 const images = require('./lib/images');
 const { exportSite } = require('./lib/exporter');
+const tracking = require('./lib/tracking');
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -27,6 +28,10 @@ const h = (fn) => async (req, res) => {
 // ---------- presets ----------
 app.get('/api/presets', h(() => sites.getPresets()));
 app.get('/api/presets/random', h(() => sites.randomPreset()));
+
+// ---------- tracking (AdLex) ----------
+app.get('/api/tracking', h(() => ({ adlexUrl: tracking.defaultUrl() })));
+app.post('/api/tracking/check', h((req) => tracking.checkAdlex((req.body || {}).url)));
 
 // ---------- sites ----------
 app.get('/api/sites', h(() => sites.listSites()));

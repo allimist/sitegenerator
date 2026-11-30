@@ -498,7 +498,58 @@ function renderSidebar() {
       el('a', { class: 'btn small block', href: `/api/sites/${d}/export`, download: `${d}.zip` }, '⬇ Export ZIP')),
     el('div', { class: 'side-section' }, el('h4', {}, 'Pages'), pages, addPageBtn),
     themeBox,
-    settings
+    settings,
+    trackingSection()
+  );
+}
+
+// ----- tracking (AdLex) -----
+
+let trackingDefaults = null; // { adlexUrl } from .env, loaded once
+
+function trackingSection() {
+  const site = state.site;
+  const d = site.domain;
+  const cur = (site.tracking && site.tracking.adlex) || {};
+  const a = { enabled: !!cur.enabled, url: cur.url || '', linkTokens: cur.linkTokens !== false, brandClicks: cur.brandClicks !== false };
+  const check = (key, label, hint) => el('label', { class: 'check-field' },
+    el('input', { type: 'checkbox', checked: a[key], onchange: (e) => (a[key] = e.target.checked) }),
+    el('span', {}, label, hint ? el('small', { class: 'muted' }, ' ' + hint) : null));
+  const urlInput = el('input', { value: a.url, placeholder: 'https://track.example.com', oninput: (e) => (a.url = e.target.value.trim()) });
+  const status = el('p', { class: 'muted small' });
+  const urlHint = el('small', {});
+  const loadDefaults = trackingDefaults ? Promise.resolve(trackingDefaults) : api('GET', '/api/tracking').then((r) => (trackingDefaults = r));
+  loadDefaults.then((r) => {
+    if (!r.adlexUrl) return;
+    urlInput.placeholder = r.adlexUrl;
+    urlHint.textContent = `Empty = ${r.adlexUrl} (ADLEX_URL in .env)`;
+  }, () => {});
+
+  return el('details', { class: 'side-section', open: a.enabled },
+    el('summary', {}, `Tracking (AdLex)${a.enabled ? ' ✓' : ''}`),
+    check('enabled', 'Enable AdLex tracking'),
+    el('label', { class: 'field small' }, 'AdLex URL', urlInput, urlHint),
+    check('linkTokens', 'Fill link tokens', '({se}, {clickId}… in button links)'),
+    check('brandClicks', 'Report brand clicks', '(links with brand=…)'),
+    el('p', { class: 'muted small' },
+      `In AdLex, add ${d} under Sites and use a traffic source with the Website preset. ` +
+      'Offer links go in button links, e.g. https://network.example/go?sub1={se}&brand=acme'),
+    status,
+    el('div', { class: 'row' },
+      el('button', {
+        class: 'btn small primary',
+        onclick: async () => api('PUT', `/api/sites/${d}`, { tracking: { adlex: a } })
+          .then((r) => { state.site = r; toast(a.enabled ? 'Tracking saved' : 'Tracking off'); renderSidebar(); reloadPreview(); }, fail),
+      }, 'Save tracking'),
+      el('button', {
+        class: 'btn small',
+        onclick: async () => {
+          status.textContent = 'Checking…';
+          await api('POST', '/api/tracking/check', { url: a.url }).then((r) => {
+            status.textContent = r.ok ? `✓ AdLex answers at ${r.url}` : `✗ ${r.url}: ${r.error || 'HTTP ' + r.status}`;
+          }, (err) => (status.textContent = `✗ ${err.message}`));
+        },
+      }, 'Test connection'))
   );
 }
 
